@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class SinhVien {
+  int id;
+  String ten;
+  double diem1;
+  double diem2;
+  double diem3;
+  double diemTB;
+
+  SinhVien({
+    required this.id,
+    required this.ten,
+    required this.diem1,
+    required this.diem2,
+    required this.diem3,
+  }) : diemTB = (diem1 + diem2 + diem3) / 3;
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Quản lý Sinh viên',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+      ),
+      home: const MyHomePage(title: 'Quản lý Sinh viên'),
+    );
+  }
+}
+
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key, required this.title});
+  final String title;
+
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  List<SinhVien> sinhViens = [];
+  int nextId = 1;
+
+  void _themSinhVien(String ten, double diem1, double diem2, double diem3) {
+    setState(() {
+      sinhViens.add(SinhVien(
+        id: nextId++,
+        ten: ten,
+        diem1: diem1,
+        diem2: diem2,
+        diem3: diem3,
+      ));
+    });
+  }
+
+  void _suaSinhVien(int id, String ten, double diem1, double diem2, double diem3) {
+    setState(() {
+      int index = sinhViens.indexWhere((sv) => sv.id == id);
+      if (index != -1) {
+        sinhViens[index] = SinhVien(
+          id: id,
+          ten: ten,
+          diem1: diem1,
+          diem2: diem2,
+          diem3: diem3,
+        );
+      }
+    });
+  }
+
+  void _xoaSinhVien(int id) {
+    setState(() {
+      sinhViens.removeWhere((sv) => sv.id == id);
+    });
+  }
+
+  void _showDialog({SinhVien? sinhVien}) {
+    final TextEditingController tenController = TextEditingController(text: sinhVien?.ten ?? '');
+    final TextEditingController diem1Controller = TextEditingController(text: sinhVien?.diem1.toString() ?? '');
+    final TextEditingController diem2Controller = TextEditingController(text: sinhVien?.diem2.toString() ?? '');
+    final TextEditingController diem3Controller = TextEditingController(text: sinhVien?.diem3.toString() ?? '');
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(sinhVien == null ? 'Thêm Sinh viên' : 'Sửa Sinh viên'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: tenController,
+                decoration: const InputDecoration(labelText: 'Tên'),
+              ),
+              TextField(
+                controller: diem1Controller,
+                decoration: const InputDecoration(labelText: 'Điểm 1'),
+                keyboardType: TextInputType.number,
+              ),
+              TextField(
+                controller: diem2Controller,
+                decoration: const InputDecoration(labelText: 'Điểm 2'),
+                keyboardType: TextInputType.number,
+              ),
+              TextField(
+                controller: diem3Controller,
+                decoration: const InputDecoration(labelText: 'Điểm 3'),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () {
+                String ten = tenController.text;
+                double? diem1 = double.tryParse(diem1Controller.text);
+                double? diem2 = double.tryParse(diem2Controller.text);
+                double? diem3 = double.tryParse(diem3Controller.text);
+                if (ten.isNotEmpty && diem1 != null && diem2 != null && diem3 != null) {
+                  if (sinhVien == null) {
+                    _themSinhVien(ten, diem1, diem2, diem3);
+                  } else {
+                    _suaSinhVien(sinhVien.id, ten, diem1, diem2, diem3);
+                  }
+                  Navigator.of(context).pop();
+                }
+              },
+              child: const Text('Lưu'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Text(widget.title),
+      ),
+      body: sinhViens.isEmpty
+          ? const Center(child: Text('Chưa có sinh viên nào.'))
+          : ListView.builder(
+              itemCount: sinhViens.length,
+              itemBuilder: (context, index) {
+                SinhVien sv = sinhViens[index];
+                return ListTile(
+                  title: Text(sv.ten),
+                  subtitle: Text('Điểm TB: ${sv.diemTB.toStringAsFixed(2)}'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => _showDialog(sinhVien: sv),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () => _xoaSinhVien(sv.id),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showDialog(),
+        tooltip: 'Thêm Sinh viên',
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
